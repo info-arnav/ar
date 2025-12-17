@@ -1,0 +1,157 @@
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #0a0a0f;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+.menu-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 100vh;
+  padding: 40px 20px;
+  background: linear-gradient(135deg, #0a0a0f 0%, #1a0a2e 100%);
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 60px;
+}
+
+.emoji {
+  font-size: 80px;
+  margin-bottom: 20px;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
+}
+
+.title {
+  font-size: 48px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 10px;
+  text-shadow: 0 0 20px rgba(77, 166, 255, 0.5);
+}
+
+.subtitle {
+  font-size: 16px;
+  color: #aaa;
+  padding: 0 20px;
+}
+
+.start-button {
+  background: linear-gradient(135deg, #4da6ff 0%, #667eea 100%);
+  color: white;
+  border: none;
+  padding: 20px 40px;
+  font-size: 20px;
+  font-weight: bold;
+  border-radius: 30px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(77, 166, 255, 0.5);
+  transition: all 0.3s ease;
+  margin-bottom: 50px;
+}
+
+.start-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(77, 166, 255, 0.7);
+}
+
+.artwork-list {
+  width: 100%;
+  max-width: 500px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  padding: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+}
+
+.list-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 20px;
+}
+
+.artwork-item {
+  display: flex;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
+}
+
+.artwork-item:hover {
+  transform: translateX(5px);
+}
+
+.artwork-item:last-child {
+  border-bottom: none;
+}
+
+.artwork-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(77, 166, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4da6ff;
+  font-weight: bold;
+  margin-right: 15px;
+}
+
+.color-indicator {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  margin-right: 15px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 10px currentColor;
+}
+
+.artwork-info {
+  flex: 1;
+}
+
+.artwork-title {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.artwork-glow {
+  color: #888;
+  font-size: 13px;
+}
+
+.footer {
+  margin-top: 30px;
+}
+
+.footer-text {
+  color: #666;
+  font-size: 14px;
+  text-align: center;
+}
