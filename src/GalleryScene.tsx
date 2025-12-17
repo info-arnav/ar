@@ -8,12 +8,6 @@ interface GallerySceneProps {
   }>;
 }
 
-interface Vector3D {
-  x: number;
-  y: number;
-  z: number;
-}
-
 interface PlacedArtwork {
   artwork: Artwork;
   screenX: number; // Screen position at placement (0-100%)
@@ -30,7 +24,6 @@ export function GalleryScene({ artworks }: GallerySceneProps) {
   const [currentArtworkIndex, setCurrentArtworkIndex] = useState(0);
   const [deviceRotation, setDeviceRotation] = useState({ alpha: 0, beta: 90, gamma: 0 });
   const [permissionGranted, setPermissionGranted] = useState(false);
-  const [orientationSupported, setOrientationSupported] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const fov = 60; // Field of view in degrees
@@ -45,7 +38,6 @@ export function GalleryScene({ artworks }: GallerySceneProps) {
         }
       } catch (error) {
         console.error('Orientation permission denied', error);
-        setOrientationSupported(false);
       }
     } else {
       // Non-iOS devices - auto enable
@@ -57,10 +49,13 @@ export function GalleryScene({ artworks }: GallerySceneProps) {
   const handleOrientation = (event: DeviceOrientationEvent) => {
     if (event.alpha !== null && event.beta !== null && event.gamma !== null) {
       // Smooth out jitter with low-pass filter
+      const alpha = event.alpha;
+      const beta = event.beta;
+      const gamma = event.gamma;
       setDeviceRotation(prev => ({
-        alpha: prev.alpha + (event.alpha - prev.alpha) * 0.3,
-        beta: prev.beta + (event.beta - prev.beta) * 0.3,
-        gamma: prev.gamma + (event.gamma - prev.gamma) * 0.3,
+        alpha: prev.alpha + (alpha - prev.alpha) * 0.3,
+        beta: prev.beta + (beta - prev.beta) * 0.3,
+        gamma: prev.gamma + (gamma - prev.gamma) * 0.3,
       }));
     }
   };
@@ -129,15 +124,12 @@ export function GalleryScene({ artworks }: GallerySceneProps) {
     // Convert device rotation to radians
     const alphaRad = (deviceRotation.alpha * Math.PI) / 180;
     const betaRad = ((deviceRotation.beta - 90) * Math.PI) / 180; // Adjust beta reference
-    const gammaRad = (deviceRotation.gamma * Math.PI) / 180;
 
     // Calculate world space position with proper rotation
     const cosAlpha = Math.cos(alphaRad);
     const sinAlpha = Math.sin(alphaRad);
     const cosBeta = Math.cos(betaRad);
     const sinBeta = Math.sin(betaRad);
-    const cosGamma = Math.cos(gammaRad);
-    const sinGamma = Math.sin(gammaRad);
 
     // Apply full 3D rotation (yaw->pitch->roll)
     let rotX = rayDirX;
@@ -154,33 +146,16 @@ export function GalleryScene({ artworks }: GallerySceneProps) {
     rotZ = -rotY * sinBeta + rotZ * cosBeta;
     rotY = tmpY;
 
-    const worldX = rotX * distance;
-    const worldY = rotY * distance;
-    const worldZ = rotZ * distance;
-
-    // Calculate surface normal (opposite of ray direction, normalized)
-    const rayLength = Math.sqrt(worldX * worldX + worldY * worldY + worldZ * worldZ);
-    const surfaceNormal = {
-      x: -worldX / rayLength,
-      y: -worldY / rayLength,
-      z: -worldZ / rayLength,
-    };
-
-    // Calculate surface rotation angles from normal
-    const surfaceYaw = Math.atan2(surfaceNormal.x, surfaceNormal.z) * (180 / Math.PI);
-    const surfacePitch = Math.asin(-surfaceNormal.y) * (180 / Math.PI);
-    const surfaceRoll = deviceRotation.gamma; // Maintain device roll
-
+    // World coordinates calculated but not stored (using screen-based tracking instead)
+    
     const placed: PlacedArtwork = {
       artwork: artworks[currentArtworkIndex].artwork,
-      position3D: { x: worldX, y: worldY, z: worldZ },
+      screenX: (x / rect.width) * 100,
+      screenY: (y / rect.height) * 100,
+      deviceAlphaAtPlacement: deviceRotation.alpha,
+      deviceBetaAtPlacement: deviceRotation.beta,
+      deviceGammaAtPlacement: deviceRotation.gamma,
       distance: distance,
-      surfaceNormal: surfaceNormal,
-      surfaceRotation: { 
-        pitch: surfacePitch, 
-        yaw: surfaceYaw, 
-        roll: surfaceRoll 
-      },
     };
 
     setPlacedArtworks([...placedArtworks, placed]);
@@ -192,63 +167,31 @@ export function GalleryScene({ artworks }: GallerySceneProps) {
     setCurrentArtworkIndex(0);
   };
 
-  // Project 3D position to 2D screen space
+  // Project artwork position based on device rotation offset
   const project3DTo2D = (placed: PlacedArtwork) => {
     if (!containerRef.current) return { x: 50, y: 50, scale: 1, visible: true, rotation: 0 };
 
     const rect = containerRef.current.getBoundingClientRect();
     
-    // Convert device rotation to radians (inverse for camera transform)
-    const alphaRad = (-deviceRotation.alpha * Math.PI) / 180;
-    const betaRad = (-(deviceRotation.beta - 90) * Math.PI) / 180;
-    const gammaRad = (-deviceRotation.gamma * Math.PI) / 180;
+    // Calculate rotation difference from placement
+    const deltaAlpha = deviceRotation.alpha - placed.deviceAlphaAtPlacement;
+    const deltaBeta = deviceRotation.beta - placed.deviceBetaAtPlacement;
+    const deltaGamma = deviceRotation.gamma - placed.deviceGammaAtPlacement;
 
-    const cosAlpha = Math.cos(alphaRad);
-    const sinAlpha = Math.sin(alphaRad);
-    const cosBeta = Math.cos(betaRad);
-    const sinBeta = Math.sin(betaRad);
+    // Convert rotation to screen offset (FOV-based)
+    const pixelsPerDegree = rect.width / fov;
+    const offsetX = -deltaAlpha * pixelsPerDegree * 1.5;
+    const offsetY = deltaBeta * pixelsPerDegree * 0.8;
 
-    // Transform world space to camera space (inverse of placement rotation)
-    let camX = placed.position3D.x;
-    let camY = placed.position3D.y;
-    let camZ = placed.position3D.z;
+    // Apply offset to initial position
+    const x = placed.screenX + (offsetX / rect.width) * 100;
+    const y = placed.screenY + (offsetY / rect.height) * 100;
 
-    // Apply inverse pitch
-    let tmpY = camY * cosBeta - camZ * sinBeta;
-    camZ = camY * sinBeta + camZ * cosBeta;
-    camY = tmpY;
+    // Scale stays constant
+    const scale = 1.0;
 
-    // Apply inverse yaw
-    let tmpX = camX * cosAlpha - camZ * sinAlpha;
-    camZ = camX * sinAlpha + camZ * cosAlpha;
-    camX = tmpX;
-
-    // Check if behind camera
-    if (camZ > -0.1) {
-      return { x: 50, y: 50, scale: 0, visible: false, rotation: 0 };
-    }
-
-    // Perspective projection
-    const fovRad = (fov * Math.PI) / 180;
-    const aspectRatio = rect.width / rect.height;
-    
-    const screenX = camX / (-camZ * Math.tan(fovRad / 2) * aspectRatio);
-    const screenY = camY / (-camZ * Math.tan(fovRad / 2));
-
-    // Convert from -1,1 range to percentage
-    const x = ((screenX + 1) / 2) * 100;
-    const y = ((1 - screenY) / 2) * 100;
-
-    // Scale based on distance
-    const scale = 1 / (-camZ / placed.distance);
-
-    // Calculate artwork rotation in screen space based on surface normal
-    // Account for viewing angle
-    const viewAngleDiff = placed.surfaceRotation.yaw - deviceRotation.alpha;
-    const tiltDiff = placed.surfaceRotation.pitch - (deviceRotation.beta - 90);
-    
-    // Apply perspective rotation
-    const rotation = placed.surfaceRotation.roll + (viewAngleDiff * 0.1);
+    // Subtle roll based on device tilt
+    const rotation = deltaGamma * 0.3;
 
     // Check if on screen
     const visible = x >= -20 && x <= 120 && y >= -20 && y <= 120;
